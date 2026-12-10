@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181B19">
+  <meta name="description" content="ViZDoom × EvoX 阶段报告。两轮百代混战、五个录像调试节点，以及四队小组赛试跑。">
+  <title>ViZDoom 演化档案 · 从个人混战到四队小组赛</title>
+  <link rel="icon" href="assets/terminal-icon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#rules">跳到报告正文</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#cover"><span class="brand-mark" aria-hidden="true"></span>VIZDOOM <span>／ 演化档案</span></a>
+      <nav aria-label="报告目录">
+        <a href="#rules">赛制</a><a href="#debug">调试</a><a href="#arena">擂台</a><a href="#teams">小组赛</a><a href="#appendix">附录</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="cover" class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
+        <p class="eyebrow hero-label"><span></span> 01 / VIZDOOM × EVOX 阶段报告</p>
+        <h1 id="hero-title">从百代混战里杀出来的个人高手，<br class="desktop-break">临时组队后，能不能打赢<br class="desktop-break"><em>一起演化的四人小队？</em></h1>
+        <div class="flow" aria-label="ViZDoom 跑对局记分，EvoX 根据分数筛选并变异八维权重，送回下一代对局">
+          <div><strong>ViZDoom</strong><span>跑对局、记分</span></div>
+          <span class="flow-arrow" aria-hidden="true">⇄</span>
+          <div><strong>EvoX</strong><span>筛选、变异 8 维权重</span></div>
+        </div>
+        <p class="hero-note">我从手写 <code>MyEvolve16mixed.py</code> 起步，用 <code>evaluate()</code> 把种群送进混战，<br class="desktop-break">再用 <code>step()</code> 让下一代带着新权重上场。</p>
+        <a class="down" href="#rules">进入赛制档案 <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <div class="report">
+      <section id="rules" class="section" aria-labelledby="rules-title">
+        <header class="section-title"><span>02</span><h2 id="rules-title">赛制与 8 维基因</h2></header>
+        <div class="split intro-grid">
+          <div class="decision">
+            <p class="eyebrow">我的观察与决定</p>
+            <p>最初我让一命制打到只剩 1 人。剩下 2～4 人时容易僵持，记录里最快的一桌也跑了 5 分钟，最慢超过 12 分钟。我把收局条件改成<strong>首次剩 ≤4 人时启动 10 秒倒计时</strong>，给残局保留最后一轮交火的机会。</p>
+          </div>
+          <div class="panel scoring">
+            <p class="eyebrow">一命制 · 单场计分</p>
+            <p class="formula">存活分 <span>＋</span> 2 × 击杀</p>
+            <p>终场仍存活的人统一得 <code>16 − 剩余人数</code>。提前出局按淘汰次序计存活分，同刻出局取平均名次，并按剩 4 人时的 12 分封顶。个人赛每桌 12 人，计分公式沿用常数 16。</p>
+          </div>
+        </div>
+        <h3 class="minor-title">每名选手的 8 个权重 <small>0–1</small></h3>
+        <div class="gene-grid">
+          <div class="gene"><code>retreat_health</code><h4>撤退血量</h4><p>血量严格低于阈值时后退。</p></div>
+          <div class="gene"><code>pursue</code><h4>追击意愿</h4><p>影响向敌推进及丢失敌人后的追击时长。</p></div>
+          <div class="gene"><code>preferred_distance</code><h4>交战距离</h4><p>调节开始前进和后退时的目标画面尺寸。</p></div>
+          <div class="gene"><code>seek_pickups</code><h4>拾取意愿</h4><p>调节寻找血包、弹药或武器的倾向。</p></div>
+          <div class="gene"><code>strafe</code><h4>交战横移</h4><p>达到 0.25 时启用交战侧移。</p></div>
+          <div class="gene"><code>combat_jump</code><h4>交战跳跃</h4><p>调节战斗中的跳跃频率。</p></div>
+          <div class="gene"><code>search_tendency</code><h4>探索扫视</h4><p>调节无敌人时主动左右扫视的倾向。</p></div>
+          <div class="gene"><code>travel_jump</code><h4>行进跳跃</h4><p>调节探索行进时的跳跃频率。</p></div>
+        </div>
+        <h3 class="minor-title">60 名候选如何进入下一代</h3>
+        <div class="tier-grid panel">
+          <div><strong>10</strong><span>精英保留<small>权重原样继承</small></span></div>
+          <div><strong>20</strong><span>小变异<small>幅度 0.08</small></span></div>
+          <div><strong>20</strong><span>大变异<small>幅度 0.16</small></span></div>
+          <div><strong>10</strong><span>随机<small>重新生成</small></span></div>
+        </div>
+        <p class="source">依据 <code>历程/project历程.docx</code>、<code>elimination_trial.py</code>、<code>policy.py</code>、<code>evolve60.py</code></p>
+      </section>
+
+      <section id="debug" class="section" aria-labelledby="debug-title">
+        <header class="section-title"><span>03</span><h2 id="debug-title">看录像改 AI</h2></header>
+        <p class="section-intro">先看片定位异常，再用代码、地图或对照场缩小范围。每次修改都回到游戏里检查。</p>
+        <div class="timeline">
+          <article class="entry">
+            <header class="entry-title"><span>01</span><h3>先认对敌人，再让 12 人站稳开局</h3></header>
+            <div class="decision"><p>AI 会把自己的武器标签当成敌人，出生点重叠还会导致开局秒杀。我把目标过滤收紧到其他玩家，改成 <strong>12 个独立外围出生点</strong>，中央留空。复核前 12 代共 60 桌，每桌 12 人都在不同位置满血开局。</p></div>
+          </article>
+
+          <article class="entry">
+            <header class="entry-title"><span>02</span><h3>贴墙 45° 蠕动，改用深度缓冲选向</h3></header>
+            <figure class="media">
+              <div class="video-labels"><span>左 / 贴墙起步</span><span>右 / 深度缓冲选向</span></div>
+              <div class="video-frame">
+                <video controls playsinline preload="metadata" width="1280" height="480" poster="assets/corridor.webp" aria-label="走廊对照，左侧为贴墙起步，右侧为深度缓冲选向"><source src="assets/corridor-comparison.mp4" type="video/mp4"></video>
+              </div>
+              <figcaption>看两边怎么离开墙边。左侧斜着顶墙，右侧根据深度选择行进方向。左片先结束并保留末帧。</figcaption>
+            </figure>
+            <div class="split replay-notes">
+              <div class="decision"><p>我看到它斜向顶着墙走，推进慢，也错过看敌人的时机。我让 AI 根据深度在几个候选方向里选更空旷的路，再把镜头扫视和脚下行进分开。</p></div>
+              <div class="terminal"><p class="eyebrow">协作摘录 · Deadly Corridor</p><p><b>我</b> <q>深度缓冲是啥</q></p><p><b>GPT</b> <q>深度缓冲的每个像素记录「这个方向上，镜头最先看到的表面有多远」。</q></p></div>
+            </div>
+          </article>
+
+          <article class="entry">
+            <header class="entry-title"><span>03</span><h3>第 10 / 20 代卡低顶和门洞</h3></header>
+            <div class="split">
+              <div class="decision"><p class="eyebrow">我的观察与决定</p><p>第 10 代贴灰墙磨到结束，第 20 代面对门洞又折回。我让 AI 持续受阻时先试蹲，再后撤换向，并从第 28 代起把 Blitz DM 的 <strong>8 扇主通道大门设为常开</strong>。</p></div>
+              <div class="terminal"><p class="eyebrow">协作摘录 · 低顶复测</p><p><b>GPT</b> <q>同一起点，关闭试蹲时 AI 没能穿过，开启后它自行蹲下并通过了。</q></p><p class="terminal-note">专项测试使用净高 48 的通道，站立高度 56。第 20 代原片里看得到折返，单靠第一视角无法确定触发原因。</p></div>
+            </div>
+          </article>
+
+          <article class="entry">
+            <header class="entry-title"><span>04</span><h3>第 30 代 13 秒卡柱角，对着窗户反复跳</h3></header>
+            <div class="split media-split">
+              <figure class="media">
+                <div class="video-frame">
+                  <video id="pillar-video" controls playsinline preload="metadata" width="320" height="240" poster="assets/pillar.webp" aria-label="第 30 代第 1 桌 01 号卡柱角录像"><source src="assets/gen30-pillar.mp4" type="video/mp4"></video>
+                </div>
+                <figcaption>第 30 代 · 第 1 桌 · 01 号第一视角</figcaption>
+              </figure>
+              <div class="panel evidence"><p class="eyebrow">录像定位 · 00:13</p><p>约 12.5～14 秒，01 号贴在右侧柱角。看右侧柱边和它的相对位置几乎没动，左前方还留着一条路。</p><button id="seek-pillar" type="button">定位 00:13 并播放 <span aria-hidden="true">↗</span></button></div>
+            </div>
+            <div class="split replay-notes">
+              <div class="decision"><p class="eyebrow">我的决定</p><p>我担心固定路线会让本来能从高台下跳的选手绕回楼梯。从第 34 代起，我让 AI 保留选路自由，用地图几何检查<strong>前方 64 个地图单位</strong>的身体宽度、台阶和头顶净空。</p></div>
+              <div class="terminal"><p class="eyebrow">协作摘录 · 局部通行验证</p><p><b>我</b> <q>导航点方案我担心限制住ai的想象力 比如说不定有卓越的模型在必要的时候会从楼梯上跳下去</q></p><p><b>GPT</b> <q>直走会蹭到柱角时，它会选能通过的方向。遇到能蹲过的低口会蹲行。</q></p><p class="terminal-note">地图点位复测确认能绕柱、排除窗边实墙、通过常开门并蹲过 48 高通道。原录像的柱角片段尚未逐帧复现。</p></div>
+            </div>
+          </article>
+
+          <article class="entry">
+            <header class="entry-title"><span>05</span><h3>切枪抽搐、丢目标与过夜蓝屏</h3></header>
+            <div class="split">
+              <div class="decision"><p>AI 交战时频繁切枪，敌人一拐弯就恢复巡逻。我加了 <strong>3 秒切枪冷却</strong>，让它按 <code>pursue</code> 朝最后目击点追最多 3 个游戏秒。</p></div>
+              <div class="terminal"><p class="eyebrow">协作摘录 · 追击核查</p><p><b>我</b> <q>为什么会这样</q></p><p><b>GPT</b> <q>第一次复跑用相同种子只复现了 10 个出生点分配。我随后按上一轮记录的坐标分配选手，核对了 60 个出场位置全部匹配。</q></p></div>
+            </div>
+            <div class="evidence-grid">
+              <div class="panel evidence">
+                <p class="eyebrow">五场对照 · 六代各出两人</p>
+                <h4>按坐标匹配的追击开关对照</h4>
+                <div id="pursuit-table"></div>
+                <p class="chart-note">固定同一批选手和 60 个出场位置。不同世代的分差方向各异。</p>
+              </div>
+            </div>
+            <p class="chart-note replay-notes">过夜长跑曾在第 34 代开始后蓝屏。Windows 的 <code>0x9F / USBXHCI.SYS</code> 日志指向 USB 电源状态切换超时。第 33 代已完整写盘，我完善了每代存档，从第 34 代续跑。</p>
+          </article>
+        </div>
+        <p class="source">依据 <code>arena.py</code>、<code>policy.py</code>、<code>navigation.py</code>、<code>corridor_trial.py</code>、第一轮续跑日志与项目对话。引文节录，终端备注为整理后的核查记录。</p>
+      </section>
+
+      <section id="arena" class="section" aria-labelledby="arena-title">
+        <header class="section-title"><span>04</span><h2 id="arena-title">百代反转与跨代擂台</h2></header>
+        <article class="panel early-match">
+          <p class="eyebrow">第一轮百代 · 每人单场评估</p>
+          <h3>第 25 代先在跨代混战里出了头</h3>
+          <p>我让第 25、50、75、100 代各派训练榜前三，凑成 12 人打 Blitz DM。五场一命制里，第 25 代在末场以 <strong>49 比 30</strong> 压过第 100 代，五场累计只差 <strong>5.5 分</strong>（169.5 比 175）。</p>
+          <p>同一批选手再打五场 <strong>45 秒无限复活赛</strong>，第 25 代拿下四代最高 K/D，<strong>50 杀、39 死（1.28）</strong>。第 100 代是 54 杀、51 死（1.06）。第 25 代 13 号以 24 杀、15 死（1.60）拿到个人第一。</p>
+          <details class="early-sources"><summary>早期验证赛记录</summary><p class="source">五场一命制 <code>blitz-top3-five-matches-h2kxydqz/results.json</code><br>五场无限复活 <code>blitz-top3-45s-kd-r2ajkc_9/results.json</code></p></details>
+        </article>
+        <h3 class="minor-title">第二轮百代 · 40 / 50 / 60 代混战</h3>
+        <p class="section-intro">第二轮已经改成每代三轮随机分桌，每轮五桌，每人靠三场累计分排名。跑到第 60 代后，我从第 40、50、60 代各抽训练榜前四，让这 12 人同桌打五场一命制混战，把各代四人的分数加总。</p>
+        <div class="scoreboard" aria-label="五场赛第 40 代 226 分比第 60 代 211 分">
+          <div><span>第 40 代</span><strong>226</strong><small>194 存活分 ＋ 32 击杀分</small></div><span class="score-sep" aria-hidden="true">:</span><div><span>第 60 代</span><strong>211</strong><small>179 存活分 ＋ 32 击杀分</small></div>
+          <p>五场累计 · 第 50 代以 206 分排第三</p>
+        </div>
+        <div class="decision upset"><p class="eyebrow">我的现场反应</p><blockquote>“那我的训练不都是搞笑吗？”</blockquote></div>
+        <div class="split">
+          <div class="terminal"><p class="eyebrow">协作摘录 · 拆开比分</p><p><b>GPT</b> <q>它和第 60 代的击杀数相同，15 分的差距全部来自存活分。</q></p></div>
+          <div class="decision"><p class="eyebrow">我的决定</p><p>我让第 40 代先守擂，之后<strong>每隔 20 代</strong>让守擂者、最新一代和往前 10 代各派四人，打五场决定谁接班。</p></div>
+        </div>
+        <div class="result-grid">
+          <article class="panel result"><p class="eyebrow">第 80 代擂台</p><h3>第 40 代守擂</h3><p><strong>224</strong><span>／</span>223<span>／</span>198</p><small>第 40 代 ／ 第 70 代 ／ 第 80 代</small></article>
+          <article class="panel result"><p class="eyebrow">第 100 代擂台</p><h3>第 90 代夺擂</h3><p><strong>246</strong><span>／</span>206<span>／</span>195</p><small>第 90 代 ／ 第 100 代 ／ 第 40 代</small></article>
+        </div>
+
+        <noscript><p class="decision">启用 JavaScript 可切换图表、查看逐场分数和选手基因。</p></noscript>
+        <div class="chart-grid">
+          <article class="panel chart chart-wide" id="evolution">
+            <h3>百代演化得分</h3>
+            <div id="evolution-controls" class="controls" role="group" aria-label="演化轮次"></div>
+            <p id="evolution-note" class="chart-note"></p>
+            <div id="evolution-plot" class="plot"></div>
+            <div id="evolution-inspect" class="inspect" aria-live="polite"></div>
+            <div id="milestones" class="controls milestones" role="group" aria-label="跳转到改造节点"></div>
+          </article>
+
+          <article class="panel chart" id="benchmarks">
+            <h3>跨代擂台比分拆解</h3>
+            <div id="stage-controls" class="controls" role="group" aria-label="跨代场次"></div>
+            <div id="stage-plot" class="plot"></div>
+            <div id="stage-table"></div>
+          </article>
+
+          <article class="panel chart" id="champions">
+            <h3>第 90 代夺擂四人组</h3>
+            <p class="chart-note">11 号多拿两次击杀，37 号多拿 4 分存活分，两人都累积 71 分。</p>
+            <div id="squad-comparison" class="squad-comparison"></div>
+            <p class="chart-note">血量低于阈值才触发撤退。11 号的 0% 阈值在存活时不会触发，37 号低于满血就会触发。</p>
+            <div id="squad-controls" class="controls" role="group" aria-label="对比选手"></div>
+            <div id="squad-inspect" class="inspect" aria-live="polite"></div>
+            <div id="squad-plot" class="plot"></div>
+          </article>
+
+          <article class="panel chart chart-wide" id="trends">
+            <h3>百代权重与六种精英组合</h3>
+            <div id="trend-controls" class="controls" role="group" aria-label="权重或组合统计"></div>
+            <p id="trend-note" class="chart-note"></p>
+            <div class="controls"><button id="trend-all" type="button">显示全部曲线</button></div>
+            <div id="trend-series" class="controls legend" role="group" aria-label="显示或隐藏曲线"></div>
+            <div id="trend-plot" class="plot"></div>
+            <div id="trend-inspect" class="inspect" aria-live="polite"></div>
+          </article>
+        </div>
+        <details class="panel provenance">
+          <summary>图表计算口径与 JSON 来源</summary>
+          <div id="provenance"></div>
+        </details>
+      </section>
+
+      <section id="teams" class="section" aria-labelledby="teams-title">
+        <header class="section-title"><span>05</span><h2 id="teams-title">迈向四队小组赛</h2></header>
+        <p class="section-intro">红、蓝、绿、黄四队各四人。每场先抽签分房，同队从同一房间的四个独立点出发。<code>team_follow.py</code> 利用可通行路点绕墙，锁定一名可达队友，避免附近另一名队友一靠近就换目标。</p>
+        <figure class="media team-media">
+          <div class="video-frame">
+            <video controls playsinline preload="metadata" width="1280" height="1000" poster="assets/team.webp" aria-label="种子 44 的四队 Blitz DM 16 合 1 第一视角录像"><source src="assets/team-blitz-seed44.mp4" type="video/mp4"></video>
+          </div>
+          <figcaption>Blitz DM · 种子 44 · 红蓝绿黄四队 16 合 1 回放（按队分行）</figcaption>
+        </figure>
+        <div id="team-board" class="team-grid"></div>
+        <div class="split">
+          <div class="decision"><p class="eyebrow">我的发现 · 防友军挡枪</p><h3 id="fire-ratio">约 43%（57 / 132）</h3><p>这组数字来自单独的交火检查。满足开火条件的 132 次请求中，有 57 次被防友军逻辑拦截。下一步要检查同队站位和枪线，尤其是狭窄通道里的前后队形。</p></div>
+          <div class="decision"><p class="eyebrow">我的发现 · 疑似互追</p><h3>红队 1、2 号</h3><blockquote>“这个逻辑很诡异 你看红色12号是不是一直在相互跟随”</blockquote><p>最新录像里出现了疑似互相选为目标的行为，仍待用跟随目标日志核实。</p></div>
+        </div>
+        <div class="panel next">
+          <h3>下一阶段</h3>
+          <ol><li>修互追与站位</li><li>启动 64 人、四桌整队演化</li><li>迎战第 90 代强手临时队</li></ol>
+        </div>
+        <p class="source">依据 <code>team_follow.py</code>、<code>team_match.py</code>、<code>results/team-blitz-replay-seed44/results.json</code>、<code>results/team-match-combat-check/results.json</code></p>
+      </section>
+
+      <details id="appendix" class="panel appendix">
+        <summary>附录 / 选题前传 · Vampire Survivors</summary>
+        <div>
+          <p>最初我在 <code>autovs</code> 里做《Vampire Survivors》的模仿学习。我录制同步截图与方向键，让小型 CNN 用最近四帧预测八方向或停留。每次升级弹窗还要手动暂停、选择再恢复采集。</p>
+          <p>高质量示范得一局一局录，实机截图与键盘控制也压低了批量评估的吞吐。模型会受示范里的方向分布影响，容易偏向常见方向。我把题目转到 ViZDoom，让对局脚本直接读取状态、记分和并行复跑，再把有限的行为权重交给 EvoX。</p>
+          <p class="source">依据 <code>autovs/README.md</code>、<code>autovs/record.py</code>、<code>autovs/train.py</code> 与早期项目对话。</p>
+        </div>
+      </details>
+    </div>
+  </main>
+  <footer class="footer"><span>VIZDOOM × EVOX · 阶段报告</span><a href="https://store.steampowered.com/app/379720/DOOM/">封面素材 / DOOM (2016) Steam 官方图</a><a href="#cover">返回顶部 ↑</a></footer>
+</body>
+</html>
